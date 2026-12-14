@@ -1,15 +1,18 @@
 /**
  * Philips Hue bridge emulation via fauxmoESP.
  *
- * fauxmoESP answers SSDP discovery (UDP 1900), /description.xml, pairing
- * (POST /api) and the light list. It runs on the application's web server
- * on port 80, which third generation Echo devices require.
+ * fauxmoESP answers SSDP discovery (UDP 1900), /description.xml and pairing
+ * (POST /api). It runs on the application's web server on port 80, which
+ * third generation Echo devices require.
  *
- * The single light's state (GET /api/<user>/lights/1) and state changes
- * (PUT .../lights/1/state) are answered here: fauxmoESP reports fixed colour
- * values and confirms only "on", which makes Alexa report a device problem
- * after colour or brightness commands. Colour commands (hue/sat, ct, xy) are
- * applied as native HSV + colour temperature so the white channels are used.
+ * The light list (GET /api/<user>/lights), the single light's state
+ * (GET .../lights/1) and state changes (PUT .../lights/1/state) are answered
+ * here: fauxmoESP's list carries no state, its light object reports fixed
+ * colour values, and it confirms only "on", which makes Alexa report a device
+ * problem after colour or brightness commands. Colour commands (hue/sat, ct,
+ * xy) are applied as native HSV + colour temperature so the white channels
+ * are used. The reported colormode is derived from the LED state, so changes
+ * made via the web page or API are visible to pollers.
  */
 #pragma once
 
