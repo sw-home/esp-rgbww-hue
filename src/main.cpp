@@ -16,6 +16,7 @@
 #include "HueBridge.h"
 #include "LedController.h"
 #include "Networking.h"
+#include "SerialConsole.h"
 #include "WebApi.h"
 #include "config.h"
 
@@ -74,6 +75,7 @@ void setup() {
     server.begin();
     setupOta();
     Serial.printf("[boot] ready, hostname %s\n", appConfig.hostname().c_str());
+    Serial.println(F("[boot] serial console active, type 'help'"));
 }
 
 void loop() {
@@ -81,6 +83,7 @@ void loop() {
     networking.loop();
     hueBridge.loop();
     ArduinoOTA.handle();
+    SerialConsole::loop();
 
     if (restartAt != 0 && (long)(millis() - restartAt) >= 0) {
         Serial.println(F("[system] restarting"));

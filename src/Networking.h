@@ -32,6 +32,7 @@ private:
     unsigned long _connectStartedAt = 0;
     unsigned long _connectedAt = 0;
     String _lastError;
+    String _loggedError;
 
     void startAp();
     void stopAp();

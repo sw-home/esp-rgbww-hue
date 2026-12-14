@@ -175,10 +175,18 @@ Passing it as a plain `char*` crashed and rebooted the controller on every page 
   backup, with the user's agreement. Writes are acknowledged per block and verified by MD5,
   the ROM bootloader cannot be overwritten, and the original firmware remains available
   from the fork's releases.
-- **Flashing**: the board has no auto-reset circuit. Serial flashing needs PROG + RST by
-  hand, 115200 baud and `--before no_reset`. `--after no_reset` must not be used: it makes
-  esptool exit the flasher stub, after which the chip stopped responding. After the first
-  serial flash all updates are done over WiFi (`/update` or ArduinoOTA).
+- **Flashing**: the board has no auto-reset circuit (the adapter is wired RX/TX/GND only).
+  Serial flashing needs PROG + RST by hand and 115200 baud. esptool must still perform the
+  bootloader sync: `upload_resetmethod = nodemcu` (`--before default_reset --after
+  hard_reset`, the same flags as the Arduino IDE) works, because the reset toggles have no
+  effect without DTR/RTS wired. Unknown values such as `no_reset` make PlatformIO fall back to
+  `--before no_reset_no_sync`, which skips the sync, so the first command times out with
+  "Timed out waiting for packet header". `--after no_reset` must not be used either: it
+  makes esptool exit the flasher stub, after which the chip stopped responding. After the
+  first serial flash, updates can be done over WiFi (`/update` or ArduinoOTA).
+- **WiFi setup over USB**: the setup AP is unreliable while the station keeps retrying a
+  network it cannot find, because the shared radio hops channels during the scans. Clients
+  then often get no IP address. The serial console (`wifi <ssid> <password>`) avoids the AP.
 
 ## 9. Known limitations
 

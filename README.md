@@ -59,7 +59,29 @@ curl -F "firmware=@.pio/build/rgbww/firmware.bin" http://<ip>/update
 
 For a USB flash, put the board into flash mode first: hold PROG, press and release RST,
 release PROG. After flashing, press RST once to boot. The board has no auto-reset circuit.
-Use 115200 baud; higher rates corrupted data on the test setup.
+Use 115200 baud; higher rates corrupted data on the test setup. Keep
+`upload_resetmethod = nodemcu` in `platformio.ini`: other values can make esptool skip the
+bootloader sync (see DESIGN.md, section 8). If the upload reports "Resource busy", close any
+other serial monitor (e.g. the Arduino IDE's) that has the port open.
+
+To check the boot mode, read the port at 74880 baud while pressing RST:
+`boot mode:(1,x)` is flash mode, `(3,x)` is a normal boot.
+
+### Serial console
+
+`.venv/bin/pio device monitor` (115200 baud) accepts these commands:
+
+| Command | Effect |
+|---|---|
+| `wifi <ssid> <password>` | Connect and store credentials (quote the SSID if it contains spaces) |
+| `scan` | List networks in range with signal strength and channel |
+| `status` | Connection state, stored SSID, IP address, last error |
+| `forget` | Erase stored WiFi credentials |
+| `restart` | Reboot |
+
+Failed connections are logged as `[wifi] disconnected, reason N`: 201 = SSID not found
+(check the stored SSID with `status`), 15/204 = wrong password or WPA3-only network,
+2 = authentication expired (weak signal, MAC filter).
 
 After the first flash, prefer OTA (`/update`) - it does not need the serial adapter.
 

@@ -64,6 +64,13 @@ void Networking::loop() {
         startAp();
     }
 
+    // Log each new disconnect reason once (e.g. 15 = wrong password,
+    // 201 = network not found, 2/204 = auth/handshake failure).
+    if (_lastError != _loggedError) {
+        _loggedError = _lastError;
+        if (!_lastError.isEmpty()) Serial.printf("[wifi] %s\n", _lastError.c_str());
+    }
+
     if (_apActive) dnsServer.processNextRequest();
     MDNS.update();
 
