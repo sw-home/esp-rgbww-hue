@@ -117,7 +117,18 @@ bool HueBridge::handle(AsyncWebServerRequest* request, const String& body) {
         return true;
     }
 
-    // Everything else (description.xml, pairing, light list): fauxmoESP.
+    // GET /api/<user>/lights: fauxmoESP's list template carries no state, so
+    // controllers that poll the list (instead of /lights/1) never see changes
+    // made via the web page or API. Answer with full light objects, like a
+    // real bridge does.
+    if (isGet && lightId < 0 && (url.endsWith("/lights") || url.endsWith("/lights/"))) {
+        String response = String("{\"") + (_deviceId + 1) + "\":" + lightJson() + "}";
+        request->send(200, "application/json", response);
+        addLog(method, url, body, response);
+        return true;
+    }
+
+    // Everything else (description.xml, pairing, full config): fauxmoESP.
     syncState();
     if (!fauxmo.process(request->client(), isGet, url, body)) {
         addLog(method, url, body, "(not handled, 404)");
@@ -170,21 +181,22 @@ bool HueBridge::applyStateCommand(const String& body, String& response) {
             c.s = LedController::fromHueSat(doc["sat"].as<int>());
             confirm("sat", doc["sat"]);
         }
-        _colormode = "hs";
         colorChange = true;
     } else if (doc["xy"].is<JsonArrayConst>() && doc["xy"].size() == 2) {
         _lastX = doc["xy"][0].as<float>();
         _lastY = doc["xy"][1].as<float>();
         LedController::xyToHs(_lastX, _lastY, c.h, c.s);
+        c.h = constrain(c.h, 0.0f, 360.0f);   // as stored by setHsv()
+        c.s = constrain(c.s, 0.0f, 100.0f);
+        _xyH = c.h;
+        _xyS = c.s;
         confirm("xy", doc["xy"]);
-        _colormode = "xy";
         colorChange = true;
     } else if (doc["ct"].is<int>()) {
         int mired = constrain(doc["ct"].as<int>(), 153, 500);
         c.s = 0;
         c.ct = LedController::miredToKelvin(mired);
         results.add<JsonObject>()["success"][prefix + "ct"] = mired;
-        _colormode = "ct";
         colorChange = true;
     }
 
@@ -222,8 +234,15 @@ String HueBridge::lightJson() const {
     char uniqueId[FAUXMO_DEVICE_UNIQUE_ID_LENGTH];   // same format as fauxmoESP
     snprintf(uniqueId, sizeof(uniqueId), "%02X:%s:%s", _deviceId, WiFi.macAddress().c_str(), "00:00");
 
+    // Colour mode follows the LED state, whoever set it (Hue, web page, API,
+    // restored after reboot): saturated colour -> hs, white -> ct. It is xy
+    // only while the LEDs still show the colour of the last Hue xy command.
+    const char* colormode = "ct";
     float x = _lastX, y = _lastY;
-    if (_colormode != "xy") LedController::hsToXy(t.h, t.s, x, y);
+    if (t.s > 0) {
+        colormode = (t.h == _xyH && t.s == _xyS) ? "xy" : "hs";
+    }
+    if (strcmp(colormode, "xy") != 0) LedController::hsToXy(t.h, t.s, x, y);
 
     JsonDocument doc;
     doc["type"] = "Extended color light";
@@ -243,7 +262,7 @@ String HueBridge::lightJson() const {
     xy.add(serialized(String(y, 4)));
     s["ct"] = LedController::kelvinToMired(t.ct > 0 ? t.ct : appConfig.color.ctWw);
     s["alert"] = "none";
-    s["colormode"] = _colormode;
+    s["colormode"] = colormode;
     s["mode"] = "homeautomation";
     s["reachable"] = true;
     doc["capabilities"]["certified"] = false;

@@ -43,8 +43,11 @@ private:
 
     unsigned char _deviceId = 0;
     bool _started = false;
-    String _colormode = "ct";        // last Hue colour mode: hs, xy or ct
+    // Last Hue xy command and the hue/saturation it produced. The reported
+    // colormode is derived from the LED state; it stays "xy" (with the exact
+    // xy values) only while the LEDs still show the colour of that command.
     float _lastX = 0.3127f, _lastY = 0.3290f;
+    float _xyH = -1, _xyS = -1;
     LogEntry _log[LOG_SIZE];
     size_t _logNext = 0;
 
