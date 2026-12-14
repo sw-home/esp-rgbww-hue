@@ -83,10 +83,11 @@ async function loadInfo(){
   wwK=cfg.color.colortemp.ww||2700;
   $('huename').value=cfg.hue.name;$('hueon').checked=cfg.hue.enabled;$('title').textContent=cfg.hue.name;
   const c=i.connection;
-  $('info').innerHTML=kv([['Firmware',i.firmware+' '+i.version],['IP',c.ip],['Hostname',c.hostname+'.local'],
+  $('info').innerHTML=kv([['Firmware',i.firmware+' '+i.version+' ('+i.git_version+')'],['IP',c.ip],['Hostname',c.hostname+'.local'],
     ['Uptime',Math.round(i.uptime/60)+' min'],['Free heap',i.heap_free+' B']]);
   $('wifistate').innerHTML=kv([['Status',c.connected?'Connected':'Not connected'+(c.error?' ('+c.error+')':'')],
-    ['Network',c.ssid||'-'],['Signal',c.connected?c.rssi+' dBm':'-'],['Setup AP',c.ap_active?'active':'off']]);
+    ['Network',c.ssid||'-'],['Station',c.station+(c.bssid?' ('+c.bssid+', ch '+c.channel+')':'')],
+    ['Signal',c.connected?c.rssi+' dBm':'-'],['Setup AP',c.ap_active?'active':'off']]);
   curSsid=c.ssid||'';
   if(!$('ssids').options.length)$('ssids').innerHTML=curSsid?`<option>${esc(curSsid)}</option>`:'<option value="">(press Scan)</option>';
   if(!$('ssid').value)$('ssid').value=curSsid;
@@ -117,8 +118,19 @@ $('scan').onclick=async()=>{await api('/scan_networks',{});msg('Scanning...');
       $('ssid').value=$('ssids').value;msg('');return}}
   msg('Scan timed out')};
 $('ssids').onchange=e=>{$('ssid').value=e.target.value;$('pass').value=''};
-$('connect').onclick=()=>api('/connect',{ssid:$('ssid').value,password:$('pass').value})
-  .then(()=>msg('Connecting... the setup access point closes one minute after the connection succeeds.')).catch(e=>msg(e.message));
+// Poll until connected or the firmware gives up (retries paused => retry_in_s).
+// Requests may fail while the AP follows the station to the new channel.
+const hint=e=>/ 201$/.test(e)?': network not found':/ (15|202|204)$/.test(e)?': wrong password?':'';
+$('connect').onclick=async()=>{const ssid=$('ssid').value;
+  try{await api('/connect',{ssid,password:$('pass').value})}catch(e){return msg(e.message)}
+  msg('Connecting to '+ssid+'...');
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,2000));   // 80 s > WIFI_CONNECT_TIMEOUT_MS
+    let c;try{c=(await api('/info')).connection}catch(e){continue}
+    if(c.connected&&c.ssid==ssid){loadInfo().catch(()=>{});
+      return msg(`Connected to ${ssid}, IP ${c.ip}. The setup access point closes in one minute; then join ${ssid} and open http://${c.ip}/ or http://${c.hostname}.local/`)}
+    if(c.retry_in_s!==undefined){loadInfo().catch(()=>{});
+      return msg(`Could not connect to ${ssid}`+(c.error?` (${c.error}${hint(c.error)})`:'')+'. Check name and password and try again.')}}
+  loadInfo().catch(()=>{});msg('No result yet - see the WiFi status above.')};
 $('restart').onclick=()=>confirm('Restart the controller?')&&api('/system',{cmd:'restart'}).then(()=>msg('Restarting...'));
 loadInfo().catch(()=>{}).finally(()=>load().catch(e=>msg(e.message)));
 </script></body></html>)HTML";

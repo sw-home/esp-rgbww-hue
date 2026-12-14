@@ -186,7 +186,21 @@ Passing it as a plain `char*` crashed and rebooted the controller on every page 
   first serial flash, updates can be done over WiFi (`/update` or ArduinoOTA).
 - **WiFi setup over USB**: the setup AP is unreliable while the station keeps retrying a
   network it cannot find, because the shared radio hops channels during the scans. Clients
-  then often get no IP address. The serial console (`wifi <ssid> <password>`) avoids the AP.
+  then often get no IP address. Therefore station retries are paused once the AP is up and
+  the stored network is retried every `WIFI_RETRY_INTERVAL_MS` (10 min, one 60 s attempt,
+  postponed while an AP client is connected). New credentials from the page or console are
+  tried at once. The pause uses `wifi_station_disconnect()`, not `WiFi.disconnect()`, which
+  would erase the stored credentials. The serial console (`wifi <ssid> <password>`) remains
+  a fallback that does not need the AP.
+- **Several APs with the same SSID**: the SDK does not prefer the strongest BSSID. After
+  an OTA restart the controller repeatedly associated with a distant AP of the network
+  (-94 dBm) and never got a DHCP lease, while a hard reset picked the near one (-61 dBm).
+  The firmware therefore disables the SDK auto-connect, scans first and connects to the
+  strongest BSSID of the stored SSID. The BSSID is applied to the current config only
+  (`WiFi.persistent(false)`), so the stored credentials stay unlocked and every boot or retry
+  chooses again.
+- **Empty password on "Connect"**: the page pre-fills the stored SSID. An empty password
+  for the stored SSID keeps the stored password instead of overwriting it.
 
 ## 9. Known limitations
 

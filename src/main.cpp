@@ -58,7 +58,7 @@ void requestRestart(unsigned long delayMs) {
 void setup() {
     Serial.begin(115200);
     Serial.println();
-    Serial.printf("%s %s (RGBWWLed %s)\n", FW_NAME, FW_VERSION, RGBWW_VERSION);
+    Serial.printf("%s %s, build %s (RGBWWLed %s)\n", FW_NAME, FW_VERSION, FW_BUILD, RGBWW_VERSION);
 
     if (!LittleFS.begin()) {
         Serial.println(F("[fs] mount failed, formatting"));

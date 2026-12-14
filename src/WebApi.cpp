@@ -96,7 +96,7 @@ void handleInfo(AsyncWebServerRequest* request) {
     doc["deviceid"] = String(ESP.getChipId());
     doc["firmware"] = FW_NAME;
     doc["version"] = FW_VERSION;
-    doc["git_version"] = FW_VERSION;
+    doc["git_version"] = FW_BUILD;
     doc["build"] = __DATE__ " " __TIME__;
     doc["core"] = ESP.getCoreVersion();
     doc["sdk"] = ESP.getSdkVersion();

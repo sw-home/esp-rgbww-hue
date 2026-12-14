@@ -18,7 +18,7 @@ decisions are documented in [DESIGN.md](DESIGN.md).
 | Colour engine | RGBWWLed library (HSV + colour temperature, fades, queue, brightness/HSV correction, output modes RGB/RGBWW/RGBCW/RGBWWCW) |
 | Startup | Fades in to the last colour (`color.startup_color`: `last` or `off`) |
 | Reset | GPIO16 (CLR button) held low at boot resets config and WiFi credentials |
-| Setup | Access point `RGBWW<chipid>` when no WiFi connection after 20 s (open by default, captive portal) |
+| Setup | Access point `RGBWW<chipid>` when no WiFi connection after 60 s (open by default, captive portal). While it is active, the stored network is retried only every 10 min (postponed while a client is connected to the AP), so the AP stays usable |
 | JSON API | `/info`, `/color`, `/config`, `/networks`, `/scan_networks`, `/connect`, `/system`, `/update`, `/ping` |
 | Security | Optional HTTP basic auth on the API (user `admin`), same config keys as the original |
 
@@ -66,6 +66,14 @@ other serial monitor (e.g. the Arduino IDE's) that has the port open.
 
 To check the boot mode, read the port at 74880 baud while pressing RST:
 `boot mode:(1,x)` is flash mode, `(3,x)` is a normal boot.
+
+### Versioning
+
+**Bump `FW_VERSION` in `include/config.h` with every functional change** (semantic
+versioning: patch for fixes, minor for new features). The git revision is added
+automatically by `scripts/version.py` and shown as `git_version` in `/info`, on the control
+page and in the boot log, e.g. `1.1.0 (d297d7c)`. A `-dirty` suffix means the firmware was
+built from uncommitted changes; commit before flashing a build that should stay on the device.
 
 ### Serial console
 

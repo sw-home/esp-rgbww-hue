@@ -7,7 +7,12 @@
 #pragma once
 
 #define FW_NAME "esp-rgbww-hue"
-#define FW_VERSION "1.0.0"
+// Bump on every functional change (see README, "Versioning").
+#define FW_VERSION "1.1.0"
+// Git revision, set by scripts/version.py.
+#ifndef FW_BUILD
+#define FW_BUILD "unknown"
+#endif
 
 // --- Hardware (esp_rgbww_controller) ---------------------------------------
 #define PIN_RED 13
@@ -29,9 +34,15 @@
 #define DEFAULT_API_SECURED false
 
 // Start the setup access point when no station connection after this time.
-#define WIFI_CONNECT_TIMEOUT_MS 20000
+#define WIFI_CONNECT_TIMEOUT_MS 60000   // also the poll window in WebPage.h
 // Keep the setup AP alive this long after the station connected.
 #define WIFI_AP_LINGER_MS 60000
+// While the setup AP is active, station connection attempts make the shared
+// radio hop channels and the AP becomes unusable. Retries of the stored
+// network are therefore paused and only attempted at this interval (each
+// attempt lasts WIFI_CONNECT_TIMEOUT_MS; postponed while an AP client is
+// connected).
+#define WIFI_RETRY_INTERVAL_MS 600000UL
 
 // --- Colour defaults -------------------------------------------------------
 #define DEFAULT_COLORTEMP_WW 2700
